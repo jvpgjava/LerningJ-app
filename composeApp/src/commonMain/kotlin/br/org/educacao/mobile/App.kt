@@ -15,6 +15,10 @@ import br.org.educacao.mobile.features.catalog.data.CatalogRepository
 import br.org.educacao.mobile.features.catalog.data.KtorCatalogRepository
 import br.org.educacao.mobile.features.catalog.presentation.CatalogScreen
 import br.org.educacao.mobile.features.catalog.presentation.CourseDetailScreen
+import br.org.educacao.mobile.features.creator.data.CreatorRepository
+import br.org.educacao.mobile.features.creator.data.KtorCreatorRepository
+import br.org.educacao.mobile.features.creator.presentation.CreatorCourseScreen
+import br.org.educacao.mobile.features.creator.presentation.CreatorDashboardScreen
 import br.org.educacao.mobile.features.home.HomeScreen
 import br.org.educacao.mobile.features.learning.data.EnrollmentRepository
 import br.org.educacao.mobile.features.learning.data.KtorEnrollmentRepository
@@ -39,6 +43,12 @@ object MyCourses
 @Serializable
 data class LessonRoute(val courseId: String, val courseSlug: String, val lessonId: String)
 
+@Serializable
+object CreatorDashboard
+
+@Serializable
+data class CreatorCourseRoute(val courseId: String)
+
 /**
  * Raiz de dependências simples por construtor. O [tokenProvider] é a porta de
  * sessão mínima do M03: sem M02, [NoAccessTokenProvider] devolve null e as
@@ -54,6 +64,8 @@ class AppDependencies(
         KtorEnrollmentRepository(httpClient, tokenProvider)
     val learningRepository: LearningRepository =
         KtorLearningRepository(httpClient, tokenProvider)
+    val creatorRepository: CreatorRepository =
+        KtorCreatorRepository(httpClient, tokenProvider)
 }
 
 @Composable
@@ -66,6 +78,7 @@ fun App() {
                 HomeScreen(
                     onExploreCatalog = { navController.navigate(Catalog) },
                     onMyCourses = { navController.navigate(MyCourses) },
+                    onCreatorStudio = { navController.navigate(CreatorDashboard) },
                 )
             }
             composable<Catalog> {
@@ -97,6 +110,21 @@ fun App() {
                     learningRepository = dependencies.learningRepository,
                     courseSlug = route.courseSlug,
                     lessonId = route.lessonId,
+                )
+            }
+            composable<CreatorDashboard> {
+                CreatorDashboardScreen(
+                    repository = dependencies.creatorRepository,
+                    onCourseClick = { courseId ->
+                        navController.navigate(CreatorCourseRoute(courseId))
+                    },
+                )
+            }
+            composable<CreatorCourseRoute> { backStackEntry ->
+                val route = backStackEntry.toRoute<CreatorCourseRoute>()
+                CreatorCourseScreen(
+                    repository = dependencies.creatorRepository,
+                    courseId = route.courseId,
                 )
             }
         }

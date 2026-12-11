@@ -14,7 +14,11 @@ import androidx.compose.ui.unit.dp
 import br.org.educacao.mobile.core.platformName
 
 @Composable
-fun HomeScreen(onExploreCatalog: () -> Unit, onMyCourses: () -> Unit) {
+fun HomeScreen(
+    onExploreCatalog: () -> Unit,
+    onMyCourses: () -> Unit,
+    onCreatorStudio: () -> Unit,
+) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.Center,
@@ -44,6 +48,12 @@ fun HomeScreen(onExploreCatalog: () -> Unit, onMyCourses: () -> Unit) {
             modifier = Modifier.padding(top = 12.dp),
         ) {
             Text("Meus cursos")
+        }
+        Button(
+            onClick = onCreatorStudio,
+            modifier = Modifier.padding(top = 12.dp),
+        ) {
+            Text("Creator Studio")
         }
     }
 }
