@@ -11,4 +11,10 @@ sealed interface ApiError {
     data class Http(val statusCode: Int) : ApiError
     data object Serialization : ApiError
     data object Unknown : ApiError
+    /** Sem token válido (401, ou sem token disponível no aparelho). */
+    data object Unauthorized : ApiError
+    /** Autenticado, mas sem privilégio para a operação (403). */
+    data object Forbidden : ApiError
+    /** Entrada inválida detectada no cliente antes da chamada (ex.: nota > 5000 caracteres). */
+    data class Validation(val message: String) : ApiError
 }
