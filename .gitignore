@@ -1,0 +1,10 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+composeApp/build/
+iosApp/build/
+*.xcuserdata/
+DerivedData/
