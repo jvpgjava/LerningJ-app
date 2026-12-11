@@ -11,10 +11,17 @@ import br.org.educacao.mobile.core.designsystem.LearningJTheme
 import br.org.educacao.mobile.core.network.createHttpClient
 import br.org.educacao.mobile.core.session.AccessTokenProvider
 import br.org.educacao.mobile.core.session.NoAccessTokenProvider
+import br.org.educacao.mobile.features.assessment.data.AssessmentRepository
+import br.org.educacao.mobile.features.assessment.data.KtorAssessmentRepository
+import br.org.educacao.mobile.features.assessment.presentation.QuizScreen
 import br.org.educacao.mobile.features.catalog.data.CatalogRepository
 import br.org.educacao.mobile.features.catalog.data.KtorCatalogRepository
 import br.org.educacao.mobile.features.catalog.presentation.CatalogScreen
 import br.org.educacao.mobile.features.catalog.presentation.CourseDetailScreen
+import br.org.educacao.mobile.features.certificates.data.CertificateRepository
+import br.org.educacao.mobile.features.certificates.data.KtorCertificateRepository
+import br.org.educacao.mobile.features.certificates.presentation.CertificatesScreen
+import br.org.educacao.mobile.features.certificates.presentation.VerifyCertificateScreen
 import br.org.educacao.mobile.features.creator.data.CreatorRepository
 import br.org.educacao.mobile.features.creator.data.KtorCreatorRepository
 import br.org.educacao.mobile.features.creator.presentation.CreatorCourseScreen
@@ -26,6 +33,10 @@ import br.org.educacao.mobile.features.learning.data.KtorLearningRepository
 import br.org.educacao.mobile.features.learning.data.LearningRepository
 import br.org.educacao.mobile.features.learning.presentation.LessonScreen
 import br.org.educacao.mobile.features.learning.presentation.MyCoursesScreen
+import br.org.educacao.mobile.features.paths.data.KtorPathRepository
+import br.org.educacao.mobile.features.paths.data.PathRepository
+import br.org.educacao.mobile.features.paths.presentation.PathDetailScreen
+import br.org.educacao.mobile.features.paths.presentation.PathsScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -49,6 +60,21 @@ object CreatorDashboard
 @Serializable
 data class CreatorCourseRoute(val courseId: String)
 
+@Serializable
+object Paths
+
+@Serializable
+data class PathDetailRoute(val pathId: String)
+
+@Serializable
+data class QuizRoute(val quizId: String, val attemptId: String? = null)
+
+@Serializable
+object Certificates
+
+@Serializable
+object VerifyCertificate
+
 /**
  * Raiz de dependências simples por construtor. O [tokenProvider] é a porta de
  * sessão mínima do M03: sem M02, [NoAccessTokenProvider] devolve null e as
@@ -66,6 +92,12 @@ class AppDependencies(
         KtorLearningRepository(httpClient, tokenProvider)
     val creatorRepository: CreatorRepository =
         KtorCreatorRepository(httpClient, tokenProvider)
+    val assessmentRepository: AssessmentRepository =
+        KtorAssessmentRepository(httpClient, tokenProvider)
+    val pathRepository: PathRepository =
+        KtorPathRepository(httpClient, tokenProvider)
+    val certificateRepository: CertificateRepository =
+        KtorCertificateRepository(httpClient, tokenProvider)
 }
 
 @Composable
@@ -79,6 +111,9 @@ fun App() {
                     onExploreCatalog = { navController.navigate(Catalog) },
                     onMyCourses = { navController.navigate(MyCourses) },
                     onCreatorStudio = { navController.navigate(CreatorDashboard) },
+                    onPaths = { navController.navigate(Paths) },
+                    onCertificates = { navController.navigate(Certificates) },
+                    onVerifyCertificate = { navController.navigate(VerifyCertificate) },
                 )
             }
             composable<Catalog> {
@@ -125,6 +160,37 @@ fun App() {
                 CreatorCourseScreen(
                     repository = dependencies.creatorRepository,
                     courseId = route.courseId,
+                )
+            }
+            composable<Paths> {
+                PathsScreen(
+                    repository = dependencies.pathRepository,
+                    onPathClick = { pathId -> navController.navigate(PathDetailRoute(pathId)) },
+                )
+            }
+            composable<PathDetailRoute> { backStackEntry ->
+                val route = backStackEntry.toRoute<PathDetailRoute>()
+                PathDetailScreen(
+                    repository = dependencies.pathRepository,
+                    pathId = route.pathId,
+                )
+            }
+            composable<QuizRoute> { backStackEntry ->
+                val route = backStackEntry.toRoute<QuizRoute>()
+                QuizScreen(
+                    repository = dependencies.assessmentRepository,
+                    quizId = route.quizId,
+                    attemptId = route.attemptId,
+                )
+            }
+            composable<Certificates> {
+                CertificatesScreen(
+                    repository = dependencies.certificateRepository,
+                )
+            }
+            composable<VerifyCertificate> {
+                VerifyCertificateScreen(
+                    repository = dependencies.certificateRepository,
                 )
             }
         }

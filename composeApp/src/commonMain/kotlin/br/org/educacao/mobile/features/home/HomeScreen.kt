@@ -18,6 +18,9 @@ fun HomeScreen(
     onExploreCatalog: () -> Unit,
     onMyCourses: () -> Unit,
     onCreatorStudio: () -> Unit,
+    onPaths: () -> Unit,
+    onCertificates: () -> Unit,
+    onVerifyCertificate: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -54,6 +57,24 @@ fun HomeScreen(
             modifier = Modifier.padding(top = 12.dp),
         ) {
             Text("Creator Studio")
+        }
+        Button(
+            onClick = onPaths,
+            modifier = Modifier.padding(top = 12.dp),
+        ) {
+            Text("Trilhas")
+        }
+        Button(
+            onClick = onCertificates,
+            modifier = Modifier.padding(top = 12.dp),
+        ) {
+            Text("Meus certificados")
+        }
+        Button(
+            onClick = onVerifyCertificate,
+            modifier = Modifier.padding(top = 12.dp),
+        ) {
+            Text("Verificar certificado")
         }
     }
 }
