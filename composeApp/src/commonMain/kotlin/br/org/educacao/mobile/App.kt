@@ -1,23 +1,103 @@
 package br.org.educacao.mobile
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import br.org.educacao.mobile.core.config.AppConfig
 import br.org.educacao.mobile.core.designsystem.LearningJTheme
+import br.org.educacao.mobile.core.network.createHttpClient
+import br.org.educacao.mobile.core.session.AccessTokenProvider
+import br.org.educacao.mobile.core.session.NoAccessTokenProvider
+import br.org.educacao.mobile.features.catalog.data.CatalogRepository
+import br.org.educacao.mobile.features.catalog.data.KtorCatalogRepository
+import br.org.educacao.mobile.features.catalog.presentation.CatalogScreen
+import br.org.educacao.mobile.features.catalog.presentation.CourseDetailScreen
 import br.org.educacao.mobile.features.home.HomeScreen
+import br.org.educacao.mobile.features.learning.data.EnrollmentRepository
+import br.org.educacao.mobile.features.learning.data.KtorEnrollmentRepository
+import br.org.educacao.mobile.features.learning.data.KtorLearningRepository
+import br.org.educacao.mobile.features.learning.data.LearningRepository
+import br.org.educacao.mobile.features.learning.presentation.LessonScreen
+import br.org.educacao.mobile.features.learning.presentation.MyCoursesScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
 object Home
 
+@Serializable
+object Catalog
+
+@Serializable
+data class CourseDetailRoute(val slug: String)
+
+@Serializable
+object MyCourses
+
+@Serializable
+data class LessonRoute(val courseId: String, val courseSlug: String, val lessonId: String)
+
+/**
+ * Raiz de dependências simples por construtor. O [tokenProvider] é a porta de
+ * sessão mínima do M03: sem M02, [NoAccessTokenProvider] devolve null e as
+ * chamadas autenticadas falham com Unauthorized antes de tocar na rede.
+ */
+class AppDependencies(
+    config: AppConfig = AppConfig.default(),
+    tokenProvider: AccessTokenProvider = NoAccessTokenProvider,
+) {
+    private val httpClient = createHttpClient(config, tokenProvider = tokenProvider)
+    val catalogRepository: CatalogRepository = KtorCatalogRepository(httpClient)
+    val enrollmentRepository: EnrollmentRepository =
+        KtorEnrollmentRepository(httpClient, tokenProvider)
+    val learningRepository: LearningRepository =
+        KtorLearningRepository(httpClient, tokenProvider)
+}
+
 @Composable
 fun App() {
+    val dependencies = remember { AppDependencies() }
     LearningJTheme {
         val navController = rememberNavController()
         NavHost(navController = navController, startDestination = Home) {
             composable<Home> {
-                HomeScreen()
+                HomeScreen(
+                    onExploreCatalog = { navController.navigate(Catalog) },
+                    onMyCourses = { navController.navigate(MyCourses) },
+                )
+            }
+            composable<Catalog> {
+                CatalogScreen(
+                    repository = dependencies.catalogRepository,
+                    onCourseClick = { slug -> navController.navigate(CourseDetailRoute(slug)) },
+                )
+            }
+            composable<CourseDetailRoute> { backStackEntry ->
+                val route = backStackEntry.toRoute<CourseDetailRoute>()
+                CourseDetailScreen(
+                    repository = dependencies.catalogRepository,
+                    slug = route.slug,
+                )
+            }
+            composable<MyCourses> {
+                MyCoursesScreen(
+                    repository = dependencies.enrollmentRepository,
+                    onResume = { courseId, courseSlug, lessonId ->
+                        navController.navigate(LessonRoute(courseId, courseSlug, lessonId))
+                    },
+                    onExploreCatalog = { navController.navigate(Catalog) },
+                )
+            }
+            composable<LessonRoute> { backStackEntry ->
+                val route = backStackEntry.toRoute<LessonRoute>()
+                LessonScreen(
+                    catalogRepository = dependencies.catalogRepository,
+                    learningRepository = dependencies.learningRepository,
+                    courseSlug = route.courseSlug,
+                    lessonId = route.lessonId,
+                )
             }
         }
     }
