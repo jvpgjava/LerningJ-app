@@ -28,16 +28,17 @@ Este é o aplicativo móvel do **LearningJ**, a plataforma educacional aberta (s
 
 Muita gente estuda pelo celular, em intervalos curtos, longe da mesa. O app mobile do LearningJ existe para esse momento: descobrir um curso, retomar de onde parou, responder uma avaliação e guardar o certificado — sem precisar abrir o computador.
 
-O que já existe no app (fases M01, M03 e M04):
+O que já existe no app (fases M01, M03, M04 e M05):
 
 - **Catálogo público**: busca, filtros por categoria/tag/nível, ordenação e paginação, com tela de detalhe mostrando módulos, aulas e blocos do curso.
 - **Meus cursos**: matrículas, progresso idempotente por aula, notas (até 5.000 caracteres), favoritos e retomada pela última aula acessada.
 - **Avaliações**: quizzes com seleção única/múltipla e questões discursivas, timer calculado a partir do prazo do **servidor** (`startedAt + durationMinutes`), rascunhos preservados em falha de rede, retomada de tentativa em andamento e envio automático no fim do prazo. Não há gabarito no app: nota, aprovação e feedback vêm do backend.
 - **Trilhas e projetos**: lista pública de trilhas, detalhe com pré-requisitos, progresso e entrega de projeto com validação de URL HTTPS no cliente.
 - **Certificados**: lista, detalhe, download do PDF, opt-in/opt-out de compartilhamento, **compartilhamento nativo** (share sheet do Android/iOS) e **verificação pública por código**, sem precisar de login.
+- **Tutor contextual (M05)**: chat SSE via Ktor a partir do curso ou da aula, com streaming, botão parar (cancelamento desconecta e o backend marca a resposta como incompleta), ações perguntar/explicar/resumir/exemplo, citações com material/revisão/localizador (inclusive fonte revogada), aviso de resposta sem evidência, fallback offline extrativo rotulado (nunca como modelo real), histórico paginado por cursor, lista/retomada/exclusão de conversas e uso/quota do dia. Nenhuma chave do provedor existe no app.
 - **Creator Studio leve**: dashboard do criador com métricas e cursos recentes, e download autorizado de materiais validados via URL assinada aberta no navegador do sistema.
 
-> **Honestidade de status:** o login/perfil (**M02**) ainda **não** foi implementado. As telas que exigem autenticação (matrícula, progresso, notas, favoritos, quiz, progresso de trilha, certificados e Creator Studio) já existem e estão testadas contra os contratos reais do backend, mas hoje mostram o estado **"login necessário"** e não executam chamadas autenticadas — nada é mockado como sucesso. Funcionam sem login: catálogo/detalhe de curso, lista de trilhas e verificação pública de certificado.
+> **Honestidade de status:** o login/perfil (**M02**) ainda **não** foi implementado. As telas que exigem autenticação (matrícula, progresso, notas, favoritos, quiz, progresso de trilha, certificados, Creator Studio e tutor) já existem e estão testadas contra os contratos reais do backend, mas hoje mostram o estado **"login necessário"** e não executam chamadas autenticadas — nada é mockado como sucesso. Funcionam sem login: catálogo/detalhe de curso, lista de trilhas e verificação pública de certificado.
 
 ### Como o LearningJ ajuda no dia a dia
 
@@ -51,10 +52,10 @@ O que já existe no app (fases M01, M03 e M04):
 
 | Módulo / target | Stack | Responsabilidade |
 |---|---|---|
-| `composeApp/src/commonMain` | Kotlin Multiplatform, Compose Multiplatform, Material 3 | Toda a UI e a lógica compartilhada: `core` (config, rede, sessão, design system, plataforma) e `features` (catalog, learning, assessment, paths, certificates, creator, home) |
+| `composeApp/src/commonMain` | Kotlin Multiplatform, Compose Multiplatform, Material 3 | Toda a UI e a lógica compartilhada: `core` (config, rede, sessão, design system, plataforma) e `features` (catalog, learning, assessment, paths, certificates, creator, tutor, home) |
 | `composeApp/src/androidMain` | Android (`minSdk` 24, `targetSdk`/`compileSdk` 36) | `MainActivity`, `ShareSheet` via `ACTION_SEND` + `FileProvider`, abertura de URLs, `network_security_config` |
 | `composeApp/src/iosMain` | iOS (alvos `iosArm64`, `iosSimulatorArm64`, `iosX64`) | `MainViewController`, `ShareSheet` via `UIActivityViewController`, abertura de URLs |
-| `composeApp/src/commonTest` | `kotlin.test`, coroutines-test, Ktor MockEngine | 81 testes JVM de contrato, repositórios e ViewModels |
+| `composeApp/src/commonTest` | `kotlin.test`, coroutines-test, Ktor MockEngine | 109 testes JVM de contrato, repositórios e ViewModels |
 | `iosApp/` | SwiftUI | Entrada do app iOS (`iOSApp.swift`, `ContentView.swift`, `Info.plist`) |
 
 Versões fixadas em `gradle/libs.versions.toml`: Kotlin 2.4.21, Compose Multiplatform 1.12.2 (Material 3 1.9.0), AGP 9.5.3, Gradle 9.9.4, Ktor 3.6.2, kotlinx-serialization 1.13.0, kotlinx-coroutines 1.11.0, navigation-compose 2.10.0, lifecycle-viewmodel-compose 2.11.0. A escolha do CMP 1.12.2 (em vez do 1.13.0) foi registrada na M01: o 1.13.0 exige `compileSdk` 37, indisponível no SDK da época.
@@ -65,7 +66,7 @@ Uma base de código, duas plataformas: telas, ViewModels (StateFlow, estado imut
 
 ### Navegação type-safe
 
-Navigation Compose multiplataforma com rotas tipadas: Home, Catálogo, Detalhe do curso, Meus cursos, Aula, Creator Studio, Curso do criador, Trilhas, Detalhe da trilha, Quiz, Meus certificados e Verificar certificado. Argumentos de rota são tipos Kotlin, não strings soltas.
+Navigation Compose multiplataforma com rotas tipadas: Home, Catálogo, Detalhe do curso, Meus cursos, Aula, Creator Studio, Curso do criador, Trilhas, Detalhe da trilha, Quiz, Meus certificados, Verificar certificado, Tutor (conversas) e Chat do tutor. Argumentos de rota são tipos Kotlin, não strings soltas.
 
 ### Rede com Ktor e erros tipados
 
@@ -89,7 +90,7 @@ Sem cache offline persistente (nada de SQLDelight/Room validado ainda — perda 
 
 ### Testes
 
-81 testes em `commonTest` rodando na JVM: contrato com JSON no formato real do backend, idempotência de progresso e de envio de tentativa, timer a partir de `startedAt`, retry após falha de rede, auto-envio no fim do prazo, validação de URL de projeto, verificação pública sem token e `Unauthorized` sem chamada de rede. Cobertura ainda não medida; testes de UI e jornadas nativas são da fase de release (M09).
+109 testes em `commonTest` rodando na JVM: contrato com JSON no formato real do backend, idempotência de progresso e de envio de tentativa, timer a partir de `startedAt`, retry após falha de rede, auto-envio no fim do prazo, validação de URL de projeto, verificação pública sem token, `Unauthorized` sem chamada de rede e, no tutor, parser SSE incremental, streaming com citações/fallback, Problem Details de quota (`quota_exceeded`) e fila (`queue_full`), cancelamento, rascunho preservado com retry idempotente e histórico por cursor. Cobertura ainda não medida; testes de UI e jornadas nativas são da fase de release (M09).
 
 ## Perfis de Acesso
 
@@ -98,7 +99,7 @@ O que o app permite **hoje**, sem prometer login pronto:
 | Perfil | O que consegue no app hoje |
 |---|---|
 | Visitante (sem login) | Catálogo público com busca/filtros, detalhe de curso (módulos/aulas/blocos), lista pública de trilhas e verificação pública de certificado por código |
-| Estudante | Telas prontas (matrícula, progresso, notas, favoritos, quiz, trilhas/projetos, certificados), mas **aguardando o login do M02** — hoje exibem "login necessário" |
+| Estudante | Telas prontas (matrícula, progresso, notas, favoritos, quiz, trilhas/projetos, certificados, tutor), mas **aguardando o login do M02** — hoje exibem "login necessário" |
 | Criador | Creator Studio leve pronto (dashboard, métricas, download de material validado), **aguardando o login do M02** e as permissões do backend |
 | Administrador | Sem área administrativa no mobile — administração é na web |
 
@@ -112,14 +113,13 @@ As regras de autorização, nota e aprovação são sempre do backend; o app nun
 | M02 — Login e perfil | OIDC PKCE, armazenamento seguro, logout, perfil, solicitação de criador | ⏳ Pendente — não implementada/verificada |
 | M03 — Cursos | Catálogo, matrículas, progresso, notas, favoritos, Creator Studio leve | ✅ Concluída (11/12/2026) |
 | M04 — Avaliação e certificados | Quizzes com timer do servidor, trilhas/projetos, certificados com share nativo | ✅ Concluída (11/12/2026) |
-| F04 / próximas fases mobile | A seguir no roadmap da plataforma | 🔜 A seguir |
-| M05 — Tutor | Chat contextual SSE via Ktor, fontes, cancelamento | ⏳ Planejada |
+| M05 — Tutor | Chat contextual SSE via Ktor, fontes, cancelamento, histórico, quota | ✅ Concluída (11/12/2026) — aguardando o login do M02 para uso real |
 | M06 — Desafios | Editor, submissão assíncrona, dicas | ⏳ Planejada |
 | M07 — Comunidade | Feed, perfis, fórum, notificações | ⏳ Planejada |
 | M08 — Temas e autoria leve | Tema sazonal, gamificação, push opt-in | ⏳ Planejada |
 | M09 — Release | Testes de UI, assinaturas, AAB/IPA, lojas | ⏳ Planejada |
 
-Limitações registradas com honestidade: o build Gradle completo e o build iOS ainda não foram executados no ambiente de desenvolvimento atual (a sandbox bloqueia TCP de processos JVM, o que impede o daemon do Gradle; iOS exige macOS + Xcode, e o `iosApp.xcodeproj` ainda precisa ser gerado no macOS). A validação viva de ponta a ponta (app + gateway + Keycloak) também segue pendente. O código `commonMain` e os 81 testes foram compilados e executados na JVM fora do Gradle.
+Limitações registradas com honestidade: o build Gradle completo e o build iOS ainda não foram executados no ambiente de desenvolvimento atual (a sandbox bloqueia TCP de processos JVM, o que impede o daemon do Gradle; iOS exige macOS + Xcode, e o `iosApp.xcodeproj` ainda precisa ser gerado no macOS). A validação viva de ponta a ponta (app + gateway + Keycloak) também segue pendente. O código `commonMain` inteiro e os 109 testes foram compilados e executados na JVM fora do Gradle.
 
 ---
 
