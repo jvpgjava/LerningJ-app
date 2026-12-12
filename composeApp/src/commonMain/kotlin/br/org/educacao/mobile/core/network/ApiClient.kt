@@ -103,4 +103,13 @@ fun ApiError.userMessage(): String =
         ApiError.Unknown -> "Algo inesperado aconteceu. Tente novamente."
         is ApiError.Http -> "O servidor respondeu com erro $statusCode. Tente novamente."
         is ApiError.Validation -> message
+        is ApiError.Problem -> when (code) {
+            "quota_exceeded" -> "Limite diário de IA excedido. Tente novamente amanhã."
+            "queue_full" -> "Fila do tutor cheia. Tente novamente em instantes."
+            "forbidden" -> "Você não tem permissão para esta ação."
+            "not_found" -> "Não encontrado. Pode ter sido removido ou pertencer a outra conta."
+            "validation_failed", "bad_request" -> "Requisição inválida. Revise o conteúdo e tente novamente."
+            "unavailable" -> "Serviço indisponível no momento. Tente novamente."
+            else -> "O servidor respondeu com erro $statusCode. Tente novamente."
+        }
     }

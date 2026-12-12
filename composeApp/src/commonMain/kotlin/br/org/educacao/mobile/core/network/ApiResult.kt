@@ -17,4 +17,7 @@ sealed interface ApiError {
     data object Forbidden : ApiError
     /** Entrada inválida detectada no cliente antes da chamada (ex.: nota > 5000 caracteres). */
     data class Validation(val message: String) : ApiError
+
+    /** RFC 9457 Problem Details com `code` estável (ex.: quota_exceeded, queue_full). */
+    data class Problem(val statusCode: Int, val code: String?, val traceId: String? = null) : ApiError
 }
