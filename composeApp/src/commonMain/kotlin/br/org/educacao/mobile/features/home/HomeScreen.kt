@@ -21,6 +21,7 @@ fun HomeScreen(
     onPaths: () -> Unit,
     onCertificates: () -> Unit,
     onVerifyCertificate: () -> Unit,
+    onTutor: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -69,6 +70,12 @@ fun HomeScreen(
             modifier = Modifier.padding(top = 12.dp),
         ) {
             Text("Meus certificados")
+        }
+        Button(
+            onClick = onTutor,
+            modifier = Modifier.padding(top = 12.dp),
+        ) {
+            Text("Tutor")
         }
         Button(
             onClick = onVerifyCertificate,

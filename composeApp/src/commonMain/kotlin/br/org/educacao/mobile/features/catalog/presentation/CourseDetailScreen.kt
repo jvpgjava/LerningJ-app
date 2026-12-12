@@ -44,6 +44,7 @@ import br.org.educacao.mobile.features.catalog.data.CourseModule
 fun CourseDetailScreen(
     repository: CatalogRepository,
     slug: String,
+    onOpenTutor: (courseId: String, title: String) -> Unit = { _, _ -> },
 ) {
     val viewModel: CourseDetailViewModel = viewModel(
         key = slug,
@@ -69,12 +70,15 @@ fun CourseDetailScreen(
             }
         }
 
-        state.detail != null -> CourseDetailContent(detail = state.detail!!)
+        state.detail != null -> CourseDetailContent(detail = state.detail!!, onOpenTutor = onOpenTutor)
     }
 }
 
 @Composable
-private fun CourseDetailContent(detail: CourseDetail) {
+private fun CourseDetailContent(
+    detail: CourseDetail,
+    onOpenTutor: (courseId: String, title: String) -> Unit,
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -118,6 +122,11 @@ private fun CourseDetailContent(detail: CourseDetail) {
                     text = detail.prerequisites.joinToString(", "),
                     style = MaterialTheme.typography.bodyMedium,
                 )
+            }
+        }
+        item {
+            Button(onClick = { onOpenTutor(detail.id, detail.title) }) {
+                Text("Perguntar ao tutor")
             }
         }
         item { SectionTitle("Conteúdo do curso") }

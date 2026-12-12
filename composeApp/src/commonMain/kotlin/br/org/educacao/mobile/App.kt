@@ -37,6 +37,10 @@ import br.org.educacao.mobile.features.paths.data.KtorPathRepository
 import br.org.educacao.mobile.features.paths.data.PathRepository
 import br.org.educacao.mobile.features.paths.presentation.PathDetailScreen
 import br.org.educacao.mobile.features.paths.presentation.PathsScreen
+import br.org.educacao.mobile.features.tutor.data.KtorTutorRepository
+import br.org.educacao.mobile.features.tutor.data.TutorRepository
+import br.org.educacao.mobile.features.tutor.presentation.TutorChatScreen
+import br.org.educacao.mobile.features.tutor.presentation.TutorConversationsScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -75,6 +79,17 @@ object Certificates
 @Serializable
 object VerifyCertificate
 
+@Serializable
+object TutorConversations
+
+@Serializable
+data class TutorChatRoute(
+    val conversationId: String? = null,
+    val courseId: String? = null,
+    val lessonId: String? = null,
+    val title: String? = null,
+)
+
 /**
  * Raiz de dependências simples por construtor. O [tokenProvider] é a porta de
  * sessão mínima do M03: sem M02, [NoAccessTokenProvider] devolve null e as
@@ -98,6 +113,8 @@ class AppDependencies(
         KtorPathRepository(httpClient, tokenProvider)
     val certificateRepository: CertificateRepository =
         KtorCertificateRepository(httpClient, tokenProvider)
+    val tutorRepository: TutorRepository =
+        KtorTutorRepository(httpClient, tokenProvider)
 }
 
 @Composable
@@ -114,6 +131,7 @@ fun App() {
                     onPaths = { navController.navigate(Paths) },
                     onCertificates = { navController.navigate(Certificates) },
                     onVerifyCertificate = { navController.navigate(VerifyCertificate) },
+                    onTutor = { navController.navigate(TutorConversations) },
                 )
             }
             composable<Catalog> {
@@ -127,6 +145,11 @@ fun App() {
                 CourseDetailScreen(
                     repository = dependencies.catalogRepository,
                     slug = route.slug,
+                    onOpenTutor = { courseId, title ->
+                        navController.navigate(
+                            TutorChatRoute(courseId = courseId, title = title),
+                        )
+                    },
                 )
             }
             composable<MyCourses> {
@@ -145,6 +168,15 @@ fun App() {
                     learningRepository = dependencies.learningRepository,
                     courseSlug = route.courseSlug,
                     lessonId = route.lessonId,
+                    onOpenTutor = {
+                        navController.navigate(
+                            TutorChatRoute(
+                                courseId = route.courseId,
+                                lessonId = route.lessonId,
+                                title = "Tutor da aula",
+                            ),
+                        )
+                    },
                 )
             }
             composable<CreatorDashboard> {
@@ -191,6 +223,26 @@ fun App() {
             composable<VerifyCertificate> {
                 VerifyCertificateScreen(
                     repository = dependencies.certificateRepository,
+                )
+            }
+            composable<TutorConversations> {
+                TutorConversationsScreen(
+                    repository = dependencies.tutorRepository,
+                    onConversationClick = { conversationId ->
+                        navController.navigate(
+                            TutorChatRoute(conversationId = conversationId),
+                        )
+                    },
+                )
+            }
+            composable<TutorChatRoute> { backStackEntry ->
+                val route = backStackEntry.toRoute<TutorChatRoute>()
+                TutorChatScreen(
+                    repository = dependencies.tutorRepository,
+                    conversationId = route.conversationId,
+                    courseId = route.courseId,
+                    lessonId = route.lessonId,
+                    title = route.title,
                 )
             }
         }

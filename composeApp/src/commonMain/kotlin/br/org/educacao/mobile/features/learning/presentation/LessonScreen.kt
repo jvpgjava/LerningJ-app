@@ -40,6 +40,7 @@ fun LessonScreen(
     learningRepository: LearningRepository,
     courseSlug: String,
     lessonId: String,
+    onOpenTutor: () -> Unit = {},
 ) {
     val viewModel: LessonViewModel = viewModel(
         key = lessonId,
@@ -90,6 +91,11 @@ fun LessonScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                }
+                item {
+                    Button(onClick = onOpenTutor) {
+                        Text("Perguntar ao tutor sobre esta aula")
                     }
                 }
                 items(lesson.blocks, key = { it.id }) { block ->
